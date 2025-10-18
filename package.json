@@ -1,0 +1,19 @@
+{
+  "name": "fantasy-basketball-draft-server",
+  "version": "1.0.0",
+  "description": "WebSocket server for Fantasy Basketball Draft",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["websocket", "fantasy", "basketball", "draft"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.14.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
