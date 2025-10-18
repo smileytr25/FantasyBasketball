@@ -34,33 +34,47 @@ const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
   let pathname = parsedUrl.pathname;
 
-  // Serve static files
-  let filePath = '.' + pathname;
-  
-  // Default to index.html for root or if no extension
-  if (filePath === './' || !path.extname(filePath)) {
-    filePath = './index.html';
+  // Default to index.html for root
+  if (pathname === '/') {
+    pathname = '/index.html';
   }
 
+  // Build absolute file path
+  const filePath = path.join(__dirname, pathname);
+  
   const extname = String(path.extname(filePath)).toLowerCase();
   const contentType = mimeTypes[extname] || 'application/octet-stream';
 
   console.log(`Serving: ${filePath} (original URL: ${req.url})`);
 
-  fs.readFile(filePath, (error, content) => {
+  // Check if file exists first
+  if (!fs.existsSync(filePath)) {
+    console.error(`File not found: ${filePath}`);
+    
+    // Silent 204 for favicon
+    if (pathname === '/favicon.ico') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    
+    res.writeHead(404, { 'Content-Type': 'text/html' });
+    res.end('<h1>404 - File Not Found</h1><p>Path: ' + pathname + '</p>', 'utf-8');
+    return;
+  }
+
+  // Determine if binary file
+  const binaryExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg'];
+  const isBinary = binaryExtensions.includes(extname);
+
+  fs.readFile(filePath, isBinary ? null : 'utf-8', (error, content) => {
     if (error) {
-      if (error.code === 'ENOENT') {
-        console.error(`File not found: ${filePath}`);
-        res.writeHead(404, { 'Content-Type': 'text/html' });
-        res.end('<h1>404 - File Not Found</h1><p>Path: ' + filePath + '</p>', 'utf-8');
-      } else {
-        console.error(`Server error: ${error.code} for ${filePath}`);
-        res.writeHead(500);
-        res.end('Server Error: ' + error.code, 'utf-8');
-      }
+      console.error(`Server error: ${error.code} for ${filePath}`);
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('Server Error: ' + error.code, 'utf-8');
     } else {
       res.writeHead(200, { 'Content-Type': contentType });
-      res.end(content, 'utf-8');
+      res.end(content);
     }
   });
 });
